@@ -1,0 +1,259 @@
+<div class="perfil-page">
+
+  <section class="portada">
+    <div class="avatar">{{ iniciales() }}</div>
+
+    <div class="portada-datos">
+      <span class="portada-etiqueta">Portal del estudiante</span>
+      <h1>{{ nombreCompleto() }}</h1>
+      <p class="portada-user">🎓 {{ estudiante()?.dni }}</p>
+
+      <div class="chips">
+        <span class="chip">Estudiante</span>
+        <span class="chip">{{ estudiante()?.nivel }}</span>
+        <span class="chip">{{ gradoNombre() }}</span>
+        <span class="chip">Sección {{ seccionNombre() }}</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="acciones-perfil">
+    <button class="btn-pdf" (click)="exportarPDF()">
+      📄 Exportar ficha a PDF
+    </button>
+  </div>
+
+  <section class="paneles-2">
+
+    <article class="panel">
+      <div class="panel-titulo">
+        <span class="panel-icono">👤</span>
+        <h2>Datos personales</h2>
+      </div>
+
+      <div class="fila">
+        <strong>Nombres:</strong>
+        <span>{{ estudiante()?.nombres }}</span>
+      </div>
+      <div class="fila">
+        <strong>Apellidos:</strong>
+        <span>{{ estudiante()?.apellidos }}</span>
+      </div>
+      <div class="fila">
+        <strong>DNI:</strong>
+        <span>{{ estudiante()?.dni }}</span>
+      </div>
+      <div class="fila">
+        <strong>Código:</strong>
+        <span>{{ estudiante()?.codigo }}</span>
+      </div>
+      <div class="fila">
+        <strong>Fecha de nacimiento:</strong>
+        <span>{{ estudiante()?.fechaNacimiento }}</span>
+      </div>
+      <div class="fila">
+        <strong>Género:</strong>
+        <span>{{ estudiante()?.genero }}</span>
+      </div>
+      <div class="fila">
+        <strong>Nivel educativo:</strong>
+        <span>{{ estudiante()?.nivel }}</span>
+      </div>
+      <div class="fila">
+        <strong>Grado:</strong>
+        <span>{{ estudiante()?.grado }}</span>
+      </div>
+      <div class="fila">
+        <strong>Sección:</strong>
+        <span>{{ estudiante()?.seccion }}</span>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-titulo">
+        <span class="panel-icono">👨‍👩‍👦</span>
+        <h2>Datos del apoderado</h2>
+      </div>
+
+      <div class="fila">
+        <strong>Nombre del apoderado:</strong>
+        <span>{{ estudiante()?.apoderado }}</span>
+      </div>
+      <div class="fila">
+        <strong>DNI del apoderado:</strong>
+        <span>{{ estudiante()?.dniApoderado }}</span>
+      </div>
+      <div class="fila">
+        <strong>Correo del estudiante:</strong>
+        <span>{{ estudiante()?.email }}</span>
+      </div>
+
+      <div class="fila">
+        <strong>Estado de matrícula:</strong>
+        <span>Vigente</span>
+      </div>
+      <div class="fila">
+        <strong>Institución:</strong>
+        <span>I.E.P. N.º 20973</span>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="panel">
+    <div class="panel-titulo">
+      <span class="panel-icono">📊</span>
+      <h2>Resumen académico</h2>
+    </div>
+
+    <div class="resumen-grid">
+      <div class="resumen-item">
+        <span>Promedio general</span>
+        <strong>{{ promedioGeneral() | number:'1.2-2' }}</strong>
+      </div>
+
+      <div class="resumen-item">
+        <span>Cursos registrados</span>
+        <strong>{{ resultados().length }}</strong>
+      </div>
+
+      <div class="resumen-item">
+        <span>Estado general</span>
+        <strong [class.estado-aprobado]="estadoGeneral() === 'APROBADO'"
+                [class.estado-desaprobado]="estadoGeneral() !== 'APROBADO'">
+          {{ estadoGeneral() }}
+        </strong>
+      </div>
+    </div>
+
+    <p style="margin:18px 0 0;color:#64748b;font-size:13px">
+      La nota mínima aprobatoria es 12 sobre 20.
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-titulo-filtro">
+      <div class="panel-titulo">
+        <span class="panel-icono">📝</span>
+        <h2>Calificaciones por bimestre</h2>
+      </div>
+
+      <select
+        class="filtro"
+        [value]="filtroCurso()"
+        (change)="cambiarFiltroCurso($any($event.target).value)">
+        <option value="">Todos los cursos</option>
+        @for (curso of cursos(); track curso) {
+          <option [value]="curso">{{ curso }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th>Curso</th>
+            <th>I Bimestre</th>
+            <th>II Bimestre</th>
+            <th>III Bimestre</th>
+            <th>IV Bimestre</th>
+            <th>Promedio</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (curso of resultados(); track curso.curso) {
+            @if (!filtroCurso() || filtroCurso() === curso.curso) {
+              <tr>
+                <td><strong>{{ curso.curso }}</strong></td>
+
+                @for (nota of curso.bimestres; track $index) {
+                  <td>
+                    <span class="nota-chip"
+                      [ngClass]="calClase(nota)">
+                      {{ nota }}
+                    </span>
+                  </td>
+                }
+
+                <td><strong>{{ curso.promedio | number:'1.2-2' }}</strong></td>
+
+                <td>
+                  <span
+                    [class.estado-aprobado]="curso.estado === 'APROBADO'"
+                    [class.estado-desaprobado]="curso.estado !== 'APROBADO'">
+                    {{ curso.estado }}
+                  </span>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-titulo">
+      <span class="panel-icono">📈</span>
+      <h2>Estadística de rendimiento por bimestre</h2>
+    </div>
+
+    <div class="resumen-grid">
+      @for (promedio of promediosBimestrales(); track $index) {
+        <div class="resumen-item">
+          <span>{{ $index + 1 }}.º Bimestre</span>
+          <strong>{{ promedio | number:'1.2-2' }}</strong>
+        </div>
+      }
+    </div>
+
+    <h3 style="margin-top:25px">Evolución de calificaciones</h3>
+
+    <div class="grafico">
+      @for (promedio of promediosBimestrales(); track $index) {
+        <div class="barra-grupo">
+          <strong>{{ promedio | number:'1.1-1' }}</strong>
+          <div
+            class="barra"
+            [style.height.%]="porcentajeBimestre(promedio)">
+          </div>
+          <small>{{ $index + 1 }}.º Bim.</small>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-titulo">
+      <span class="panel-icono">📅</span>
+      <h2>Resumen de asistencias</h2>
+    </div>
+
+    <div class="asist-grid">
+      <div class="asist-item">
+        <span>Presentes</span>
+        <strong>{{ totalAsistencias('presente') }}</strong>
+      </div>
+      <div class="asist-item">
+        <span>Tardanzas</span>
+        <strong>{{ totalAsistencias('tardanza') }}</strong>
+      </div>
+      <div class="asist-item">
+        <span>Faltas</span>
+        <strong>{{ totalAsistencias('falta') }}</strong>
+      </div>
+      <div class="asist-item">
+        <span>Justificadas</span>
+        <strong>{{ totalAsistencias('justificada') }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <footer style="text-align:center;color:#64748b;padding:12px;font-size:12px">
+    🎓 I.E.P. N.º 20973 · Sistema de Gestión Académica
+  </footer>
+
+</div>

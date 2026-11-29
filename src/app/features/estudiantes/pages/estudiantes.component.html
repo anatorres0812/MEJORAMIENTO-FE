@@ -1,0 +1,685 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <div>
+      <h2>👨‍🎓 Estudiantes</h2>
+      <p>Gestión de alumnos por nivel educativo</p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="toggleEliminados()">
+        {{ verEliminados() ? '📋 Ver activos' : '🗑️ Eliminados' }}
+      </button>
+
+      @if (!verEliminados()) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="exportarExcel()" title="Descargar Excel">
+          &#x1F4E5; Excel
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" (click)="exportarPdf()" title="Descargar PDF">
+          &#x1F4C4; PDF
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" (click)="abrirModalImportar()">
+          &#x1F4E4; Importar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="abrirModal()">
+          + Nuevo Estudiante
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="filter-bar">
+    <div class="form-group">
+      <label for="buscarEstudiante">Buscar</label>
+      <input
+        id="buscarEstudiante"
+        class="form-control"
+        [(ngModel)]="filtro.busqueda"
+        [ngModelOptions]="{standalone: true}"
+        placeholder="Código, DNI, nombre..."
+        (input)="aplicarFiltros()" />
+    </div>
+
+    <div class="form-group">
+      <label for="filtroNivel">Nivel</label>
+      <select
+        id="filtroNivel"
+        class="form-control"
+        [(ngModel)]="filtro.nivel"
+        [ngModelOptions]="{standalone: true}"
+        (change)="aplicarFiltros()">
+        <option value="">Todos</option>
+        <option value="INICIAL">Inicial</option>
+        <option value="PRIMARIA">Primaria</option>
+        <option value="SECUNDARIA">Secundaria</option>
+      </select>
+    </div>
+
+    @if (!verEliminados()) {
+      <div class="form-group">
+        <label for="filtroEstado">Estado</label>
+        <select
+          id="filtroEstado"
+          class="form-control"
+          [(ngModel)]="filtro.estado"
+          [ngModelOptions]="{standalone: true}"
+          (change)="aplicarFiltros()">
+          <option value="">Todos</option>
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+      </div>
+    }
+
+    <button
+      type="button"
+      class="btn btn-outline btn-sm"
+      style="align-self:flex-end"
+      (click)="limpiarFiltros()">
+      ✕ Limpiar
+    </button>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card">
+    @if (cargando()) {
+      <div class="loading-wrap">
+        <div class="spinner-md"></div>
+        Cargando...
+      </div>
+    } @else if (datosPaginados().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">👨‍🎓</div>
+        <p>
+          {{ verEliminados()
+            ? 'No hay estudiantes eliminados'
+            : 'No se encontraron estudiantes' }}
+        </p>
+
+        @if (!verEliminados()) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="abrirModal()">
+            + Registrar estudiante
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Código</th>
+              <th>Tipo Doc.</th>
+              <th>N.º Documento</th>
+              <th>Apellidos y Nombres</th>
+              <th>F. Nacimiento</th>
+              <th>Género</th>
+              <th>Nivel</th>
+              <th>Grado / Sección</th>
+              <th>Apoderado</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (e of datosPaginados(); track e.id; let i = $index) {
+              <tr>
+                <td class="text-muted text-sm">
+                  {{ (paginaActual() - 1) * pageSize + i + 1 }}
+                </td>
+
+                <td><strong>{{ e.codigo || '—' }}</strong></td>
+                <td>{{ e.tipoDocumento }}</td>
+                <td>{{ e.numeroDocumento }}</td>
+
+                <td>
+                  <strong>{{ e.apellidos }}</strong>, {{ e.nombres }}
+                </td>
+
+                <td class="text-sm">{{ e.fechaNacimiento }}</td>
+
+                <td>
+                  {{ e.genero === 'M' ? '♂ Masculino' : '♀ Femenino' }}
+                </td>
+
+                <td>
+                  <span class="badge">
+                    {{ e.nivelEducativo || '—' }}
+                  </span>
+                </td>
+
+                <td class="text-sm">
+                  {{ e.gradoNombre || '—' }}
+                  {{ e.seccionNombre ? ' / ' + e.seccionNombre : '' }}
+                </td>
+
+                <td class="text-sm">
+                  {{ e.nombreApoderado }}
+                  <br />
+                  <span class="text-muted">
+                    {{ e.telefonoApoderado }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="badge">{{ e.estado }}</span>
+                </td>
+
+                <td>
+                  <div class="acciones">
+                    @if (e.estado !== 'ELIMINADO') {
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm btn-icon"
+                        title="Editar"
+                        aria-label="Editar estudiante"
+                        (click)="abrirModal(e)">
+                        ✏️
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm btn-icon"
+                        title="Eliminar"
+                        aria-label="Eliminar estudiante"
+                        (click)="confirmarEliminar(e)">
+                        🗑️
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-success btn-sm"
+                        (click)="restaurar(e)">
+                        ↩️ Restaurar
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINACIÓN -->
+      @if (totalPaginas() > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            class="page-btn"
+            (click)="irPagina(1)"
+            [disabled]="paginaActual() === 1">
+            «
+          </button>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="irPagina(paginaActual() - 1)"
+            [disabled]="paginaActual() === 1">
+            ‹
+          </button>
+
+          @for (p of paginas(); track p) {
+            <button
+              type="button"
+              class="page-btn"
+              [class.active]="p === paginaActual()"
+              [attr.aria-current]="p === paginaActual() ? 'page' : null"
+              (click)="irPagina(p)">
+              {{ p }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="irPagina(paginaActual() + 1)"
+            [disabled]="paginaActual() === totalPaginas()">
+            ›
+          </button>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="irPagina(totalPaginas())"
+            [disabled]="paginaActual() === totalPaginas()">
+            »
+          </button>
+        </div>
+      }
+
+      <p class="text-muted text-sm mt-4" style="text-align:center">
+        {{ datosFiltrados().length }}
+        estudiante(s)
+      </p>
+    }
+  </div>
+</div>
+
+<!-- MODAL -->
+@if (modalVisible()) {
+  <div class="modal-overlay">
+    <div
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-estudiante"
+      tabindex="-1"
+      (keydown.escape)="cerrarModal()">
+
+      <div class="modal-header">
+        <h3 id="titulo-modal-estudiante">
+          {{ editando ? '✏️ Editar Estudiante' : '+ Nuevo Estudiante' }}
+        </h3>
+
+        <button
+          type="button"
+          class="btn-close-modal"
+          aria-label="Cerrar modal"
+          [disabled]="guardando()"
+          (click)="cerrarModal()">
+          ×
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="guardar()">
+        <div class="modal-body">
+
+          <!-- PESTAÑAS -->
+          <div class="tabs">
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva() === 'personal'"
+              (click)="tabActiva.set('personal')">
+              📋 Datos Personales
+            </button>
+
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva() === 'academico'"
+              (click)="tabActiva.set('academico')">
+              🏫 Asignación Académica
+            </button>
+
+            <button
+              type="button"
+              class="tab-btn"
+              [class.active]="tabActiva() === 'apoderado'"
+              (click)="tabActiva.set('apoderado')">
+              👪 Apoderado
+            </button>
+          </div>
+
+          <!-- DATOS PERSONALES -->
+          @if (tabActiva() === 'personal') {
+            <div class="form-grid form-grid-2">
+
+              <div class="form-group">
+                <label for="codigoEstudiante">Código de Estudiante</label>
+                <input
+                  id="codigoEstudiante"
+                  class="form-control"
+                  formControlName="codigoEstudiante"
+                  placeholder="Ej: EST-001" />
+                @if (form.get('codigoEstudiante')?.errors?.['codigo'] && form.get('codigoEstudiante')?.touched) {
+                  <span class="form-error">{{ form.get('codigoEstudiante')?.errors?.['codigo'] }}</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="tipoDocumento">Tipo de Documento *</label>
+                <select
+                  id="tipoDocumento"
+                  class="form-control"
+                  formControlName="tipoDocumento"
+                  (change)="onTipoDocChange()">
+                  <option value="DNI">DNI (8 dígitos)</option>
+                  <option value="PASAPORTE">Pasaporte</option>
+                  <option value="CE">Carnet de Extranjería</option>
+                  <option value="OTRO">Otro</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="numeroDocumento">N.º Documento *</label>
+                <input
+                  id="numeroDocumento"
+                  class="form-control"
+                  formControlName="numeroDocumento"
+                  [placeholder]="placeholderDoc()"
+                  [maxlength]="tipoDocumento === 'DNI' ? 8 : tipoDocumento === 'CE' ? 20 : 15"
+                  autocomplete="off" />
+
+                @if (
+                  form.get('numeroDocumento')?.errors?.['required']
+                  && form.get('numeroDocumento')?.touched
+                ) {
+                  <span class="form-error">Campo requerido.</span>
+                }
+
+                @if (
+                  form.get('numeroDocumento')?.errors?.['documento']
+                  && form.get('numeroDocumento')?.touched
+                ) {
+                  <span class="form-error">
+                    {{ form.get('numeroDocumento')?.errors?.['documento'] }}
+                  </span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="nombres">Nombres *</label>
+                <input
+                  id="nombres"
+                  class="form-control"
+                  formControlName="nombres"
+                  placeholder="Nombres completos"
+                  autocomplete="given-name" />
+
+                @if (
+                  form.get('nombres')?.invalid
+                  && form.get('nombres')?.touched
+                ) {
+                  <span class="form-error">
+                    Ingresa nombres válidos usando letras y espacios.
+                  </span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="apellidos">Apellidos *</label>
+                <input
+                  id="apellidos"
+                  class="form-control"
+                  formControlName="apellidos"
+                  placeholder="Apellidos completos"
+                  autocomplete="family-name" />
+
+                @if (
+                  form.get('apellidos')?.invalid
+                  && form.get('apellidos')?.touched
+                ) {
+                  <span class="form-error">
+                    Ingresa apellidos válidos usando letras y espacios.
+                  </span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="fechaNacimiento">Fecha de Nacimiento *</label>
+                <input
+                  id="fechaNacimiento"
+                  class="form-control"
+                  type="date"
+                  formControlName="fechaNacimiento"
+                  [max]="fechaActual" />
+
+                @if (
+                  form.get('fechaNacimiento')?.invalid
+                  && form.get('fechaNacimiento')?.touched
+                ) {
+                  <span class="form-error">
+                    {{ form.get('fechaNacimiento')?.errors?.['fechaNacimiento']
+                      || 'Ingresa una fecha de nacimiento válida.' }}
+                  </span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="genero">Género *</label>
+                <select
+                  id="genero"
+                  class="form-control"
+                  formControlName="genero">
+                  <option value="M">Masculino</option>
+                  <option value="F">Femenino</option>
+                </select>
+              </div>
+            </div>
+          }
+
+          <!-- ASIGNACIÓN ACADÉMICA -->
+          @if (tabActiva() === 'academico') {
+            <div class="form-grid form-grid-2">
+
+              <div class="form-group">
+                <label for="nivelEducativo">Nivel Educativo</label>
+                <select
+                  id="nivelEducativo"
+                  class="form-control"
+                  formControlName="nivelEducativo">
+                  <option value="">Sin asignar</option>
+                  <option value="INICIAL">Inicial</option>
+                  <option value="PRIMARIA">Primaria</option>
+                  <option value="SECUNDARIA">Secundaria</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="gradoId">Grado</label>
+                <select
+                  id="gradoId"
+                  class="form-control"
+                  formControlName="gradoId">
+                  <option [ngValue]="null">Sin asignar</option>
+
+                  @for (g of gradosFiltrados(); track g.id) {
+                    <option [ngValue]="g.id">
+                      {{ g.nombre }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="seccionId">Sección</label>
+                <select
+                  id="seccionId"
+                  class="form-control"
+                  formControlName="seccionId">
+                  <option [ngValue]="null">
+                    {{ cargandoSecciones() ? 'Cargando secciones...' : 'Sin asignar' }}
+                  </option>
+
+                  @for (s of seccionesFiltradas(); track s.id) {
+                    <option [ngValue]="s.id">
+                      {{ s.nombre }} ({{ s.turno }})
+                    </option>
+                  }
+                </select>
+
+                @if (
+                  gradoSeleccionado()
+                  && !cargandoSecciones()
+                  && seccionesFiltradas().length === 0
+                ) {
+                  <small class="form-error">
+                    Este grado no tiene secciones. Créalas en el módulo Secciones.
+                  </small>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- APODERADO -->
+          @if (tabActiva() === 'apoderado') {
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label for="tipoDocumentoApoderado">Tipo de documento *</label>
+                <select id="tipoDocumentoApoderado" class="form-control"
+                  formControlName="tipoDocumentoApoderado"
+                  (change)="onTipoDocApoderadoChange()">
+                  <option value="DNI">DNI (8 dígitos)</option>
+                  <option value="PASAPORTE">Pasaporte</option>
+                  <option value="CE">Carnet de Extranjería</option>
+                  <option value="OTRO">Otro</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="numeroDocumentoApoderado">N.º de documento *</label>
+                <input id="numeroDocumentoApoderado" class="form-control"
+                  formControlName="numeroDocumentoApoderado"
+                  [placeholder]="tipoDocumentoApoderado === 'DNI' ? '8 dígitos' : 'Número de documento'"
+                  [maxlength]="tipoDocumentoApoderado === 'DNI' ? 8 : tipoDocumentoApoderado === 'CE' ? 20 : 15"
+                  autocomplete="off" />
+                @if (form.get('numeroDocumentoApoderado')?.invalid && form.get('numeroDocumentoApoderado')?.touched) {
+                  <span class="form-error">
+                    {{ form.get('numeroDocumentoApoderado')?.errors?.['documento'] || 'Ingresa un número de documento válido.' }}
+                  </span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="nombresApoderado">Nombres *</label>
+                <input id="nombresApoderado" class="form-control"
+                  formControlName="nombresApoderado"
+                  placeholder="Nombres del apoderado" autocomplete="given-name" />
+                @if (form.get('nombresApoderado')?.invalid && form.get('nombresApoderado')?.touched) {
+                  <span class="form-error">Ingresa los nombres del apoderado.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="apellidosApoderado">Apellidos *</label>
+                <input id="apellidosApoderado" class="form-control"
+                  formControlName="apellidosApoderado"
+                  placeholder="Apellidos del apoderado" autocomplete="family-name" />
+                @if (form.get('apellidosApoderado')?.invalid && form.get('apellidosApoderado')?.touched) {
+                  <span class="form-error">Ingresa los apellidos del apoderado.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="telefonoApoderado">Teléfono *</label>
+                <input id="telefonoApoderado" class="form-control" type="tel"
+                  inputmode="numeric" formControlName="telefonoApoderado"
+                  placeholder="Ej: 987654321" maxlength="15" autocomplete="tel" />
+                @if (form.get('telefonoApoderado')?.invalid && form.get('telefonoApoderado')?.touched) {
+                  <span class="form-error">Ingresa un teléfono válido.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="emailApoderado">Correo electrónico</label>
+                <input id="emailApoderado" class="form-control" type="email"
+                  formControlName="emailApoderado" placeholder="ejemplo@correo.com"
+                  autocomplete="email" />
+                @if (form.get('emailApoderado')?.invalid && form.get('emailApoderado')?.touched) {
+                  <span class="form-error">Ingresa un correo electrónico válido.</span>
+                }
+              </div>
+
+              <div class="form-group" style="grid-column:1/-1">
+                <label for="relacionApoderado">Relación con el estudiante *</label>
+                <select id="relacionApoderado" class="form-control"
+                  formControlName="relacionApoderado">
+                  <option value="Padre">Padre</option>
+                  <option value="Madre">Madre</option>
+                  <option value="Tutor">Tutor/a</option>
+                  <option value="Abuelo">Abuelo/a</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            [disabled]="guardando()"
+            (click)="cerrarModal()">
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="guardando()">
+            {{ guardando()
+              ? 'Guardando...'
+              : (editando ? 'Actualizar' : 'Guardar') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- MODAL IMPORTAR -->
+@if (modalImportarVisible()) {
+  <div class="modal-overlay">
+    <div class="modal" style="max-width:480px">
+      <div class="modal-header">
+        <h3>&#x1F4E4; Importar Estudiantes</h3>
+        <button type="button" class="btn-close-modal" aria-label="Cerrar" (click)="cerrarModalImportar()">&#x00D7;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted text-sm">Selecciona un archivo <strong>.xlsx</strong> o <strong>.csv</strong>.</p>
+        <p class="text-muted text-sm">Columnas esperadas (en orden):<br/>
+          <code>codigoEstudiante, tipoDocumento, numeroDocumento, nombres, apellidos,
+          fechaNacimiento, genero, tipoDocumentoApoderado, numeroDocumentoApoderado,
+          nombresApoderado, apellidosApoderado, telefonoApoderado, emailApoderado,
+          relacionApoderado, nivelEducativo, gradoId, seccionId</code></p>
+        <div class="form-group" style="margin-top:1rem">
+          <label for="archivoImportar">Archivo Excel / CSV</label>
+          <input id="archivoImportar" type="file" class="form-control" accept=".xlsx,.csv"
+            (change)="onArchivoSeleccionado($event)" />
+        </div>
+        @if (resultadoImportacion()) {
+          <div class="mt-4" style="border:1px solid #e0e0e0;border-radius:8px;padding:1rem">
+            <p><strong>Total leidos:</strong> {{ resultadoImportacion()!.totalLeidos }}</p>
+            <p style="color:green"><strong>Importados:</strong> {{ resultadoImportacion()!.importados }}</p>
+            <p style="color:#e53935"><strong>Rechazados:</strong> {{ resultadoImportacion()!.rechazados }}</p>
+            @if (resultadoImportacion()!.errores.length > 0) {
+              <details style="margin-top:.5rem">
+                <summary style="cursor:pointer;font-weight:600">Ver errores ({{ resultadoImportacion()!.errores.length }})</summary>
+                <ul style="margin-top:.5rem;font-size:.8rem;color:#e53935">
+                  @for (e of resultadoImportacion()!.errores; track e) {
+                    <li>{{ e }}</li>
+                  }
+                </ul>
+              </details>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="cerrarModalImportar()">Cerrar</button>
+        <button type="button" class="btn btn-primary" [disabled]="!archivoImportar || importando()"
+          (click)="ejecutarImportacion()">
+          {{ importando() ? 'Importando...' : 'Importar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- CONFIRMACIÓN -->
+<app-confirm-dialog
+  [visible]="confirmVisible()"
+  titulo="Eliminar Estudiante"
+  [mensaje]="'¿Eliminar al estudiante ' +
+    (seleccionado()?.nombres || '') + ' ' +
+    (seleccionado()?.apellidos || '') +
+    '? Se puede restaurar después.'"
+  tipo="danger"
+  (confirmado)="eliminar()"
+  (cancelado)="confirmVisible.set(false)"
+/>

@@ -1,0 +1,399 @@
+
+<div class="login-page">
+
+  <div class="fondo-decoracion decoracion-uno"></div>
+  <div class="fondo-decoracion decoracion-dos"></div>
+  <div class="fondo-decoracion decoracion-tres"></div>
+
+  <div class="login-layout">
+
+    <main class="login-contenido animacion-entrada">
+
+      <!-- ENCABEZADO INSTITUCIONAL -->
+      <header class="marca-institucion">
+
+        <div class="marca-logo">
+          <span>20973</span>
+          <div class="logo-brillo"></div>
+        </div>
+
+        <div class="marca-datos">
+          <span class="marca-superior">
+            PLATAFORMA EDUCATIVA
+          </span>
+
+          <strong>I.E.P. N.° 20973</strong>
+
+          <span class="marca-descripcion">
+            Sistema de Gestión Académica
+          </span>
+        </div>
+
+      </header>
+
+      <div class="linea-decorativa"></div>
+
+      <!-- SELECCIÓN DE PERFIL -->
+      @if (!selectedRole()) {
+
+        <section class="rol-header">
+
+          <div class="etiqueta-bienvenida">
+            <span class="punto-animado"></span>
+            BIENVENIDO/A
+          </div>
+
+          <h1>
+            ¡Hola! 👋
+            <br />
+            ¿Cómo deseas ingresar?
+          </h1>
+
+          <p>
+            Selecciona tu perfil para acceder a las herramientas
+            de nuestra plataforma académica.
+          </p>
+
+        </section>
+
+        <div class="rol-opciones">
+
+          <!-- ESTUDIANTE -->
+          <button
+            type="button"
+            class="rol-opcion-card estudiante-card"
+            (click)="selectRole('STUDENT')">
+
+            <div class="rol-icono icono-estudiante">
+              <span>🎓</span>
+            </div>
+
+            <div class="rol-texto">
+              <strong>Estudiante</strong>
+              <span>
+                Consulta tus notas, cursos y asistencia.
+              </span>
+              <small>Acceso a información académica</small>
+            </div>
+
+            <div class="rol-flecha">
+              <span>→</span>
+            </div>
+
+          </button>
+
+          <!-- DOCENTE -->
+          <button
+            type="button"
+            class="rol-opcion-card docente-card"
+            (click)="selectRole('TEACHER')">
+
+            <div class="rol-icono icono-docente">
+              <span>👩‍🏫</span>
+            </div>
+
+            <div class="rol-texto">
+              <strong>Docente</strong>
+              <span>
+                Registra notas, asistencia y gestiona tus cursos.
+              </span>
+              <small>Gestión de actividades académicas</small>
+            </div>
+
+            <div class="rol-flecha">
+              <span>→</span>
+            </div>
+
+          </button>
+
+          <!-- ADMINISTRADOR -->
+          <button
+            type="button"
+            class="rol-opcion-card admin-card"
+            (click)="selectRole('ADMINISTRATOR')">
+
+            <div class="rol-icono icono-admin">
+              <span>⚙️</span>
+            </div>
+
+            <div class="rol-texto">
+              <strong>Administrador</strong>
+              <span>
+                Gestiona usuarios e información académica.
+              </span>
+              <small>Administración de la plataforma</small>
+            </div>
+
+            <div class="rol-flecha">
+              <span>→</span>
+            </div>
+
+          </button>
+
+        </div>
+
+        <div class="aviso-seguridad">
+          <span class="seguridad-icono">🔒</span>
+          <span>Tu información está protegida.</span>
+          <span class="seguridad-punto">•</span>
+          <span>Acceso seguro</span>
+        </div>
+
+      } @else {
+
+        <!-- FORMULARIO DE ACCESO -->
+        <section class="formulario-contenido">
+
+          <button
+            type="button"
+            class="btn-volver-rol"
+            (click)="goBack()">
+            <span>←</span>
+            Volver a seleccionar perfil
+          </button>
+
+          <!-- ESTUDIANTE -->
+          @if (selectedRole() === 'STUDENT') {
+
+            <div class="formulario-icono icono-estudiante">
+              🎓
+            </div>
+
+            <span class="seccion-etiqueta">
+              PORTAL DEL ESTUDIANTE
+            </span>
+
+            <h1>¡Bienvenido/a!</h1>
+
+            <p class="subtitulo">
+              Ingresa tu número de DNI para consultar tus
+              calificaciones y tu información académica.
+            </p>
+
+            <div class="separador-formulario"></div>
+
+            <form (ngSubmit)="submitLogin()">
+
+              <div class="campo-icono">
+
+                <label for="dni">
+                  <span>🪪</span> Número de DNI
+                </label>
+
+                <input
+                  id="dni"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="Ingresa tu DNI"
+                  maxlength="8"
+                  [value]="dni()"
+                  (input)="onDniInput($any($event.target).value)"
+                  (blur)="dniTouched.set(true)"
+                  [attr.aria-invalid]="!!dniError"
+                  required
+                />
+
+                <small class="campo-ayuda">
+                  Ingresa los 8 dígitos de tu documento.
+                </small>
+
+                @if (dniError) {
+                  <small class="mensaje-campo-error">
+                    ⚠️ {{ dniError }}
+                  </small>
+                }
+
+              </div>
+
+              <button
+                type="submit"
+                class="btn-ingresar-split">
+                <span>Iniciar sesión</span>
+                <span class="flecha-boton">→</span>
+              </button>
+
+            </form>
+
+          } @else {
+
+            <!-- DOCENTE -->
+            @if (selectedRole() === 'TEACHER') {
+
+              <div class="formulario-icono icono-docente">
+                👩‍🏫
+              </div>
+
+              <span class="seccion-etiqueta">
+                PORTAL DEL DOCENTE
+              </span>
+
+              <h1>¡Bienvenido/a, docente!</h1>
+
+              <p class="subtitulo">
+                Ingresa tu correo electrónico y tu DNI
+                para acceder a tus herramientas académicas.
+              </p>
+
+            } @else {
+
+              <!-- ADMINISTRADOR -->
+              <div class="formulario-icono icono-admin">
+                ⚙️
+              </div>
+
+              <span class="seccion-etiqueta">
+                PANEL DE ADMINISTRACIÓN
+              </span>
+
+              <h1>¡Bienvenido/a!</h1>
+
+              <p class="subtitulo">
+                Ingresa tu correo electrónico y contraseña
+                para administrar la plataforma académica.
+              </p>
+
+            }
+
+            <div class="separador-formulario"></div>
+
+            <form (ngSubmit)="submitLogin()">
+
+              <!-- CORREO -->
+              <div class="campo-icono">
+
+                <label for="email">
+                  <span>✉️</span> Correo electrónico
+                </label>
+
+                <input
+                  id="email"
+                  type="email"
+                  autocomplete="username"
+                  [placeholder]="selectedRole() === 'ADMINISTRATOR'
+                    ? 'admin@colegio.edu.pe'
+                    : 'ejemplo@colegio.edu.pe'"
+                  [value]="email()"
+                  (input)="onEmailInput($any($event.target).value)"
+                  (blur)="emailTouched.set(true)"
+                  [attr.aria-invalid]="!!emailError"
+                  required
+                />
+
+                @if (emailError) {
+                  <small class="mensaje-campo-error">
+                    ⚠️ {{ emailError }}
+                  </small>
+                }
+
+              </div>
+
+              <!-- CONTRASEÑA -->
+              <div class="campo-icono">
+
+                <label for="password">
+                  <span>🔐</span>
+                  {{ selectedRole() === 'TEACHER'
+                    ? 'DNI (contraseña)'
+                    : 'Contraseña' }}
+                </label>
+
+                <div class="password-contenedor">
+
+                  <input
+                    id="password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    [placeholder]="selectedRole() === 'TEACHER'
+                      ? 'Ingresa tu DNI de 8 dígitos'
+                      : 'Ingresa tu contraseña'"
+                    [value]="password()"
+                    (input)="onPasswordInput($any($event.target).value)"
+                    (blur)="passwordTouched.set(true)"
+                    [attr.maxlength]="selectedRole() === 'TEACHER' ? 8 : null"
+                    [attr.inputmode]="selectedRole() === 'TEACHER' ? 'numeric' : null"
+                    [attr.aria-invalid]="!!passwordError"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    class="btn-ver-password"
+                    (click)="togglePassword()"
+                    [attr.aria-label]="showPassword()
+                      ? 'Ocultar contraseña'
+                      : 'Mostrar contraseña'">
+                    {{ showPassword() ? '🙈' : '👁️' }}
+                  </button>
+
+                </div>
+
+                @if (passwordError) {
+                  <small class="mensaje-campo-error">
+                    ⚠️ {{ passwordError }}
+                  </small>
+                }
+
+                @if (selectedRole() === 'TEACHER') {
+                  <small class="campo-ayuda">
+                    Utiliza tu DNI de 8 dígitos como contraseña.
+                  </small>
+                }
+
+              </div>
+
+              <button
+                type="submit"
+                class="btn-ingresar-split">
+                <span>Iniciar sesión</span>
+                <span class="flecha-boton">→</span>
+              </button>
+
+            </form>
+
+          }
+
+          <!-- MENSAJES -->
+          @if (errorMessage()) {
+            <div class="mensaje-error-login" role="alert">
+              <span>⚠️</span>
+              {{ errorMessage() }}
+            </div>
+          }
+
+          @if (successMessage()) {
+            <div class="mensaje-exito-login" role="status">
+              <span>✅</span>
+              {{ successMessage() }}
+            </div>
+          }
+
+          <div class="aviso-seguridad aviso-formulario">
+            🔒 Acceso protegido al sistema académico.
+          </div>
+
+        </section>
+
+      }
+
+      <!-- PIE DE PÁGINA -->
+      <footer class="marca-footer">
+
+        <div class="footer-linea"></div>
+
+        <p>
+          © 2026 <strong>I.E.P. N.° 20973</strong>
+          · Todos los derechos reservados.
+        </p>
+
+        <span>
+          Hecho para nuestra comunidad educativa 💙
+        </span>
+
+      </footer>
+
+    </main>
+
+  </div>
+
+</div>

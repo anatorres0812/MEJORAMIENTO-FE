@@ -1,0 +1,433 @@
+
+<div class="landing-page">
+
+  <!-- NAVBAR -->
+  <header class="main-header">
+    <a class="brand" href="#inicio" (click)="closeMenu()">
+      <img src="/landing/escudo.png" alt="Escudo IEP 20973">
+      <span>IEP <strong>20973</strong></span>
+    </a>
+
+    <button
+      class="mobile-toggle"
+      type="button"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Abrir o cerrar menú">
+      {{ menuOpen() ? '✕' : '☰' }}
+    </button>
+
+    <nav class="main-nav" [class.nav-open]="menuOpen()">
+      <a href="#inicio" (click)="closeMenu()">Inicio</a>
+      <a href="#plataforma" (click)="closeMenu()">Plataforma</a>
+      <a href="#contacto" (click)="closeMenu()">Contacto</a>
+    </nav>
+
+    <button class="header-login" type="button" (click)="irLogin()">
+      Ingresar al sistema <span>↗</span>
+    </button>
+  </header>
+
+  <main>
+
+    <!-- INICIO: IMAGEN PRINCIPAL -->
+    <section id="inicio" class="hero-section">
+
+      <img
+        class="hero-image"
+        src="/landing/inicio.png"
+        alt="Presentación de la Institución Educativa Pública IEP 20973">
+
+      <!-- BOTÓN INVISIBLE: CONOCE NUESTRA INSTITUCIÓN -->
+      <button
+        type="button"
+        class="hero-hotspot hotspot-institution"
+        aria-label="Conoce nuestra institución"
+        title="Conoce nuestra institución"
+        (click)="scrollTo('contacto')">
+      </button>
+
+      <!-- BOTÓN INVISIBLE: INGRESAR A LA PLATAFORMA -->
+      <button
+        type="button"
+        class="hero-hotspot hotspot-platform"
+        aria-label="Ingresar a la plataforma"
+        title="Ingresar a la plataforma"
+        (click)="irLogin()">
+      </button>
+
+    </section>
+
+    <!-- SEGUNDA IMAGEN -->
+    <section class="second-image-section">
+
+      <img
+        class="second-image"
+        src="/landing/2.png"
+        alt="Nuestra institución educativa y sus niveles">
+
+      <!-- BOTÓN INVISIBLE SOBRE CONOCE MÁS -->
+      <button
+        type="button"
+        class="second-image-hotspot"
+        aria-label="Conoce más sobre nuestra institución"
+        title="Conoce más"
+        (click)="scrollTo('contacto')">
+      </button>
+
+    </section>
+
+    <!-- PLATAFORMA -->
+    <section id="plataforma" class="platform-section">
+
+      <div class="platform-container">
+
+        <div class="section-heading">
+          <span class="section-tag">GESTIÓN ACADÉMICA</span>
+
+          <h2>
+            Todo lo que necesitas,
+            <span>en un solo lugar.</span>
+          </h2>
+
+          <p>
+            Una plataforma diseñada para facilitar la gestión,
+            organización y seguimiento de nuestra comunidad educativa.
+          </p>
+        </div>
+
+        <div class="services-grid">
+
+          <article
+            class="service-card"
+            *ngFor="let servicio of servicios; let i = index">
+
+            <div class="service-top">
+              <span class="service-number">{{ servicio.numero }}</span>
+              <span class="service-icon">{{ servicio.icono }}</span>
+            </div>
+
+            <span class="service-category">
+              {{ servicio.categoria }}
+            </span>
+
+            <h3>{{ servicio.titulo }}</h3>
+
+            <p>{{ servicio.descripcion }}</p>
+
+            <span class="service-decoration">
+              0{{ i + 1 }}
+            </span>
+
+          </article>
+
+        </div>
+
+        <!-- LLAMADA A LA PLATAFORMA -->
+        <div class="platform-cta">
+
+          <div class="cta-decoration cta-decoration-one"></div>
+          <div class="cta-decoration cta-decoration-two"></div>
+
+          <div class="cta-content">
+
+            <span class="cta-label">
+              <span class="cta-dot"></span>
+              IEP 20973 · SISTEMA ACADÉMICO
+            </span>
+
+            <h3>
+              Tu comunidad educativa,
+              <span>más conectada que nunca.</span>
+            </h3>
+
+            <p>
+              Accede a nuestra plataforma y consulta la información
+              académica de manera sencilla y organizada.
+            </p>
+
+          </div>
+
+          <button
+            class="cta-button"
+            type="button"
+            (click)="irLogin()">
+
+            Ingresar a la plataforma
+            <span>↗</span>
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- CONTACTO -->
+    <section id="contacto" class="contact-section">
+
+      <div class="contact-orb contact-orb-one"></div>
+      <div class="contact-orb contact-orb-two"></div>
+      <div class="contact-dots"></div>
+
+      <div class="contact-container">
+
+        <!-- INFORMACIÓN -->
+        <div class="contact-info">
+
+          <span class="contact-eyebrow">
+            <span class="eyebrow-line"></span>
+            CONECTEMOS CONTIGO
+          </span>
+
+          <h2>
+            ¡Nos encanta
+            <span>escucharte!</span>
+          </h2>
+
+          <p class="contact-description">
+            ¿Tienes alguna pregunta o necesitas información?
+            Estamos aquí para ayudarte. Escríbenos y con gusto
+            atenderemos tu consulta.
+          </p>
+
+          <div class="contact-highlight">
+
+            <div class="highlight-icon">
+              <span>✦</span>
+            </div>
+
+            <div>
+              <strong>Tu opinión nos importa</strong>
+              <p>
+                Estamos comprometidos con nuestra comunidad educativa.
+              </p>
+            </div>
+
+          </div>
+
+          <div class="contact-school-card">
+
+            <div class="school-logo">
+              <img src="/landing/escudo.png" alt="Escudo IEP 20973">
+            </div>
+
+            <div class="school-details">
+              <span>INSTITUCIÓN EDUCATIVA PÚBLICA</span>
+              <strong>IEP 20973</strong>
+              <p>9 de Octubre · Asia</p>
+            </div>
+
+            <span class="school-card-arrow">↗</span>
+
+          </div>
+
+          <div class="contact-bottom-note">
+            <span class="note-check">✓</span>
+            <span>Atención cercana y compromiso educativo</span>
+          </div>
+
+        </div>
+
+        <!-- FORMULARIO -->
+        <div class="contact-form-wrapper">
+
+          <div class="form-card">
+
+            <div class="form-card-header">
+
+              <div>
+                <span class="form-kicker">
+                  ESTAMOS PARA AYUDARTE
+                </span>
+
+                <h3>Cuéntanos, ¿en qué podemos ayudarte?</h3>
+
+                <p>
+                  Completa tus datos y envíanos tu mensaje.
+                </p>
+              </div>
+
+              <div class="form-header-icon">
+                <span>✉</span>
+              </div>
+
+            </div>
+
+            <form
+              class="contact-form"
+              (ngSubmit)="enviarContacto()">
+
+              <div class="form-row">
+
+                <div class="form-group">
+
+                  <label for="nombre">
+                    Nombre completo <span>*</span>
+                  </label>
+
+                  <div class="input-wrap">
+                    <span class="input-icon">♙</span>
+
+                    <input
+                      id="nombre"
+                      type="text"
+                      name="nombre"
+                      [(ngModel)]="contacto.nombre"
+                      placeholder="Ej. Ana Torres"
+                      autocomplete="name"
+                      maxlength="150"
+                      required>
+                  </div>
+
+                </div>
+
+                <div class="form-group">
+
+                  <label for="correo">
+                    Correo electrónico <span>*</span>
+                  </label>
+
+                  <div class="input-wrap">
+                    <span class="input-icon">✉</span>
+
+                    <input
+                      id="correo"
+                      type="email"
+                      name="correo"
+                      [(ngModel)]="contacto.correo"
+                      placeholder="ejemplo@gmail.com"
+                      autocomplete="email"
+                      maxlength="150"
+                      required>
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="form-group">
+
+                <label for="asunto">Asunto</label>
+
+                <div class="input-wrap">
+                  <span class="input-icon">▤</span>
+
+                  <input
+                    id="asunto"
+                    type="text"
+                    name="asunto"
+                    [(ngModel)]="contacto.asunto"
+                    placeholder="¿Sobre qué deseas consultarnos?"
+                    maxlength="500">
+                </div>
+
+              </div>
+
+              <div class="form-group">
+
+                <label for="mensaje">
+                  Tu mensaje <span>*</span>
+                </label>
+
+                <textarea
+                  id="mensaje"
+                  name="mensaje"
+                  [(ngModel)]="contacto.mensaje"
+                  rows="5"
+                  maxlength="2000"
+                  placeholder="Escribe aquí tu consulta..."
+                  required></textarea>
+
+              </div>
+
+              <p class="form-error" *ngIf="errorEnvio()">
+                <span>!</span>
+                {{ errorEnvio() }}
+              </p>
+
+              <p class="form-success" *ngIf="enviado()">
+                <span>✓</span>
+                Tu mensaje fue enviado correctamente.
+              </p>
+
+              <button
+                class="send-button"
+                type="submit"
+                [disabled]="enviando()">
+
+                <span>
+                  {{ enviando() ? 'Enviando mensaje...' : 'Enviar mi mensaje' }}
+                </span>
+
+                <span class="send-arrow">
+                  {{ enviando() ? '…' : '↗' }}
+                </span>
+
+              </button>
+
+              <div class="form-security">
+                <span>✓</span>
+                Tu información será utilizada únicamente para atender tu consulta.
+              </div>
+
+            </form>
+
+          </div>
+
+          <div class="form-decoration">
+            <span>IEP 20973</span>
+            <span class="decoration-star">✦</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  
+<footer class="footer">
+
+  <div class="footer-content">
+
+    <!-- IDENTIDAD INSTITUCIONAL -->
+    <div class="footer-brand">
+      <div class="footer-logo">
+        <img src="/landing/escudo.png" alt="Escudo IEP 20973">
+      </div>
+
+      <div class="footer-brand-text">
+        <strong>IEP 20973</strong>
+        <p>Sistema de Gestión y Seguimiento Académico</p>
+        <span>9 de Octubre · Asia</span>
+      </div>
+    </div>
+
+    <!-- MENSAJE -->
+    <div class="footer-message">
+      <span class="footer-label">NUESTRA ESENCIA</span>
+      <h3>Educamos con valores.</h3>
+      <p>Formamos estudiantes para construir un mejor futuro.</p>
+      <div class="footer-line"></div>
+    </div>
+
+    <!-- DERECHOS -->
+    <div class="footer-copy">
+      <div class="footer-copy-icon">✦</div>
+      <strong>IEP 20973</strong>
+      <p>© {{ currentYear }} Todos los derechos reservados.</p>
+      <span>Compromiso con la educación</span>
+    </div>
+
+  </div>
+
+  <div class="footer-bottom">
+    <span>INSTITUCIÓN EDUCATIVA PÚBLICA</span>
+    <span>Aprender · Crecer · Transformar</span>
+  </div>
+
+</footer>

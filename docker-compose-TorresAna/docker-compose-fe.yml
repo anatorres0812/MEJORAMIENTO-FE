@@ -1,0 +1,25 @@
+
+# FRONTEND - ANGULAR + NGINX
+# Puerto: 4200
+
+services:
+  frontend:
+    image: torresana-frontend:1.0
+    container_name: TorresAna-frontend
+
+    ports:
+      - "4200:80"
+
+    environment:
+      BACKEND_IP: "TorresAna-backend"
+      NGINX_ENVSUBST_FILTER: "BACKEND_IP"
+
+    networks:
+      - my-network
+
+    restart: unless-stopped
+
+networks:
+  my-network:
+    external: true
+    name: my-network
