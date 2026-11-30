@@ -21,8 +21,6 @@ import {
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { from } from 'rxjs';
-import { concatMap, switchMap, toArray } from 'rxjs/operators';
 
 import { MatriculasService } from '../services/matriculas.service';
 import {
@@ -643,27 +641,13 @@ export class MatriculasComponent implements OnInit {
   matriculas = signal<Matricula[]>([]);
   estudiantes = signal<Estudiante[]>([]);
 
-  // IDs reales del catálogo dbo.grade de GestionAcademica.
-  // Se inicializan localmente para que los desplegables nunca queden vacíos
-  // si el endpoint /grados/activos responde con una envoltura no reconocida.
-  private readonly catalogoGradosBase: Grado[] = [
-    { id: 65, nombre: '3 años', nivel: 'INICIAL', orden: 1, estado: 'ACTIVO' },
-    { id: 66, nombre: '4 años', nivel: 'INICIAL', orden: 2, estado: 'ACTIVO' },
-    { id: 67, nombre: '5 años', nivel: 'INICIAL', orden: 3, estado: 'ACTIVO' },
-    { id: 68, nombre: '1ero de Primaria', nivel: 'PRIMARIA', orden: 1, estado: 'ACTIVO' },
-    { id: 69, nombre: '2do de Primaria', nivel: 'PRIMARIA', orden: 2, estado: 'ACTIVO' },
-    { id: 70, nombre: '3ero de Primaria', nivel: 'PRIMARIA', orden: 3, estado: 'ACTIVO' },
-    { id: 71, nombre: '4to de Primaria', nivel: 'PRIMARIA', orden: 4, estado: 'ACTIVO' },
-    { id: 72, nombre: '5to de Primaria', nivel: 'PRIMARIA', orden: 5, estado: 'ACTIVO' },
-    { id: 73, nombre: '6to de Primaria', nivel: 'PRIMARIA', orden: 6, estado: 'ACTIVO' },
-    { id: 1, nombre: '1ero de Secundaria', nivel: 'SECUNDARIA', orden: 1, estado: 'ACTIVO' },
-    { id: 2, nombre: '2do de Secundaria', nivel: 'SECUNDARIA', orden: 2, estado: 'ACTIVO' },
-    { id: 74, nombre: '3ero de Secundaria', nivel: 'SECUNDARIA', orden: 3, estado: 'ACTIVO' },
-    { id: 75, nombre: '4to de Secundaria', nivel: 'SECUNDARIA', orden: 4, estado: 'ACTIVO' },
-    { id: 76, nombre: '5to de Secundaria', nivel: 'SECUNDARIA', orden: 5, estado: 'ACTIVO' }
-  ];
+  // Los grados y las secciones siempre se cargan desde SQL Server mediante el backend.
+  // En la BD actual, los IDs reales de grado son los devueltos por listarGrados().
+  // Primer periodo 2026: academic_period_id = 2 (confirmado en SQL Server).
+  private readonly PERIODO_ACADEMICO_2026_ID = 2;
+  private readonly ANIO_ACADEMICO = 2026;
 
-  grados = signal<Grado[]>([...this.catalogoGradosBase]);
+  grados = signal<Grado[]>([]);
   secciones = signal<Seccion[]>([]);
 
   matriculaSeleccionada = signal<Matricula | null>(null);
@@ -679,8 +663,8 @@ export class MatriculasComponent implements OnInit {
     gradoId: [null as number | null, Validators.required],
     seccionId: [null as number | null, Validators.required],
     // El formulario trabaja con el año académico, no con los periodos internos del BE.
-    // ID real de dbo.academic_period: Primer periodo, año 2026.
-    periodoId: [1 as number | null],
+    // ID real de dbo.academic_period: 2 (Primer periodo 2026).
+    periodoId: [2 as number | null],
     anioAcademico: [
       null as number | null,
       [Validators.required, Validators.min(2026), Validators.max(2026)]
@@ -705,7 +689,7 @@ export class MatriculasComponent implements OnInit {
 
   estudiantesActivos = computed(() =>
     this.estudiantes().filter(
-      e => normalizar(e.estado) === 'ACTIVO'
+      e => ['ACTIVO', 'ACTIVE'].includes(normalizar(e.estado))
     )
   );
 
@@ -738,59 +722,35 @@ export class MatriculasComponent implements OnInit {
   seccionesDisponibles = computed<SeccionOpcion[]>(() => {
     const gradoId = Number(this.gradoSeleccionado());
 
-    if (!Number.isFinite(gradoId) || gradoId <= 0) {
+    if (!Number.isInteger(gradoId) || gradoId <= 0) {
       return [];
     }
 
-    const activas = this.secciones().filter(section =>
-      Number(section.gradoId) === gradoId &&
-      ['ACTIVO', 'ACTIVE'].includes(normalizar(section.estado))
-    );
-
-    const normalizarNombreSeccion = (nombre: unknown): string =>
+    const nombreNormalizado = (nombre: unknown): string =>
       normalizar(nombre)
-        .replace(/^SECCION[\s_-]*/, '')
-        .replace(/^SECTION[\s_-]*/, '')
+        .replace(/^SECCION[\\s_-]*/, '')
+        .replace(/^SECTION[\\s_-]*/, '')
         .trim();
 
-    // A y B son las dos secciones oficiales de cada grado y siempre
-    // aparecen como opciones seleccionables. Si ya existen en SQL Server,
-    // se usa su ID real. Si todavía no existen, se usa un valor temporal
-    // negativo SOLO para mantener la selección visual; guardar() lo rechaza
-    // expresamente y nunca lo envía al backend.
-    const principales: SeccionOpcion[] = ['A', 'B'].map(letra => {
-      const existente = activas.find(
-        section => normalizarNombreSeccion(section.nombre) === letra
-      );
-
-      return {
-        key: `grado-${gradoId}-${letra}`,
-        id: existente && Number(existente.id) > 0
-          ? Number(existente.id)
-          : (letra === 'A' ? -1 : -2),
-        nombre: letra,
-        persistida: !!existente && Number(existente.id) > 0
-      };
-    });
-
-    // Cualquier sección adicional creada por el usuario también se muestra.
-    const adicionales = activas
+    // Nunca inventar IDs ni mostrar opciones temporales negativas.
+    // Solo se ofrecen las secciones A y B que realmente existen en dbo.section.
+    return this.secciones()
       .filter(section =>
-        !['A', 'B'].includes(normalizarNombreSeccion(section.nombre))
+        Number(section.gradoId) === gradoId &&
+        ['ACTIVO', 'ACTIVE'].includes(normalizar(section.estado)) &&
+        Number(section.id) > 0 &&
+        ['A', 'B'].includes(nombreNormalizado(section.nombre))
       )
       .map(section => ({
-        key: `seccion-${section.id}`,
+        key: `seccion-${Number(section.id)}`,
         id: Number(section.id),
-        nombre: String(section.nombre),
-        persistida: Number(section.id) > 0
-      }));
-
-    return [...principales, ...adicionales];
+        nombre: nombreNormalizado(section.nombre),
+        persistida: true
+      }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
   });
 
-  haySeccionesPendientes = computed(() =>
-    this.seccionesDisponibles().some(section => !section.persistida)
-  );
+  haySeccionesPendientes = computed(() => false);
 
 
   ngOnInit(): void {
@@ -803,40 +763,42 @@ export class MatriculasComponent implements OnInit {
         error: () => this.notif.error('No se pudieron cargar los estudiantes.')
       });
 
-    // Los grados y las secciones se obtienen del backend para utilizar IDs reales.
+    // Cargar grados reales. No mezclar IDs locales o inventados.
     this.gradosSvc.listarGrados()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: datos => {
-          // Se mezclan registros del backend con el catálogo base usando los
-          // IDs reales. Si la API no devuelve un grado, sigue visible aquí.
-          const porId = new Map<number, Grado>();
-          for (const grado of this.catalogoGradosBase) porId.set(Number(grado.id), grado);
-          for (const grado of datos ?? []) {
-            if (Number(grado?.id) > 0) {
-              porId.set(Number(grado.id), {
-                ...porId.get(Number(grado.id)),
-                ...grado,
-                id: Number(grado.id),
-                estado: normalizar(grado.estado) === 'INACTIVE' ? 'INACTIVO' : 'ACTIVO'
-              } as Grado);
-            }
-          }
-          this.grados.set([...porId.values()]);
+          const gradosReales = (datos ?? [])
+            .filter(grado => Number(grado?.id) > 0)
+            .map(grado => ({
+              ...grado,
+              id: Number(grado.id)
+            } as Grado));
+
+          this.grados.set(gradosReales);
+          console.log('[Matrículas] Grados reales cargados:', gradosReales);
         },
         error: error => {
-          console.error('[Matrículas] No se pudieron consultar los grados; se usa el catálogo local con IDs reales.', error);
-          this.grados.set([...this.catalogoGradosBase]);
+          console.error('[Matrículas] Error cargando grados:', error);
+          this.grados.set([]);
+          this.notif.error('No se pudieron cargar los grados desde la base de datos.');
         }
       });
 
+    // Cargar las secciones reales (A/B) existentes en SQL Server.
     this.gradosSvc.listarSecciones()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: datos => this.secciones.set(datos),
-        error: () => this.notif.error('No se pudieron cargar las secciones.')
+        next: datos => {
+          this.secciones.set(datos ?? []);
+          console.log('[Matrículas] Secciones reales cargadas:', datos);
+        },
+        error: error => {
+          console.error('[Matrículas] Error cargando secciones:', error);
+          this.secciones.set([]);
+          this.notif.error('No se pudieron cargar las secciones desde la base de datos.');
+        }
       });
-
 
     this.form.get('nivelEducativo')!.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -977,97 +939,63 @@ export class MatriculasComponent implements OnInit {
 
     if (!gradoId) return;
 
-    this.prepararSeccionesAB(gradoId);
+    this.cargarSeccionesDeGrado(gradoId);
   }
 
   /**
-   * A y B son secciones permanentes por cada grado.
-   * Si aún no existen en SQL Server, se crean mediante el endpoint real
-   * de secciones y luego se recuperan sus IDs antes de permitir matricular.
-   */
-  private prepararSeccionesAB(
-    gradoId: number,
-    seccionIdASeleccionar: number | null = null
-  ): void {
-    // Selección visual inmediata: A queda seleccionada mientras se consulta
-    // el backend. Los valores negativos son temporales y no se pueden guardar.
-    this.form.patchValue({ seccionId: -1 }, { emitEvent: false });
-
-    this.gradosSvc.asegurarSeccionesAB(gradoId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: seccionesActualizadas => {
-          this.secciones.update(actuales => [
-            ...actuales.filter(s => Number(s.gradoId) !== gradoId),
-            ...seccionesActualizadas
-          ]);
-
-          const opciones = seccionesActualizadas.filter(s =>
-            ['ACTIVO', 'ACTIVE'].includes(normalizar(s.estado))
-          );
-
-          const normalizarNombre = (nombre: unknown): string =>
-            normalizar(nombre)
-              .replace(/^SECCION[\s_-]*/, '')
-              .replace(/^SECTION[\s_-]*/, '')
-              .trim();
-
-          const opcionDeseada = seccionIdASeleccionar
-            ? opciones.find(s => Number(s.id) === seccionIdASeleccionar)
-            : undefined;
-
-          const seccionA = opciones.find(
-            s => normalizarNombre(s.nombre) === 'A'
-          );
-
-          const seleccion = opcionDeseada ?? seccionA;
-
-          if (seleccion) {
-            this.form.patchValue({
-              seccionId: Number(seleccion.id)
-            }, { emitEvent: false });
-          }
-
-          this.notif.success(
-            'Secciones A y B verificadas y disponibles para este grado.'
-          );
-        },
-        error: error => {
-          console.error(
-            '[Matrículas] No se pudieron asegurar las secciones A y B:',
-            error
-          );
-          // Mantener A seleccionada visualmente. No es un ID de BD y
-          // guardar() impedirá enviar esta selección hasta tener el ID real.
-          this.form.patchValue({ seccionId: -1 }, { emitEvent: false });
-          this.notif.error(
-            error?.error?.message ||
-            error?.error?.error ||
-            'No se pudieron registrar las secciones A y B en la base de datos. Verifique el endpoint de secciones.'
-          );
-        }
-      });
-  }
-
-  /**
-   * Carga las secciones reales del grado seleccionado.
-   * Se conserva este método porque también lo utiliza el flujo de edición.
-   * Si se indica un ID, intenta mantener esa sección; de lo contrario,
-   * selecciona A después de verificar/crear A y B en el backend.
+   * Consulta las secciones persistidas del backend para el grado elegido.
+   * No crea secciones, no inventa IDs y no selecciona una sección por el usuario.
    */
   private cargarSeccionesDeGrado(
     gradoId: number,
     seccionIdASeleccionar: number | null = null
   ): void {
     this.gradoSeleccionado.set(gradoId);
-    this.prepararSeccionesAB(gradoId, seccionIdASeleccionar);
+
+    this.gradosSvc.listarSecciones()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: datos => {
+          this.secciones.set(datos ?? []);
+
+          const opciones = (datos ?? []).filter(section =>
+            Number(section.gradoId) === gradoId &&
+            ['ACTIVO', 'ACTIVE'].includes(normalizar(section.estado)) &&
+            Number(section.id) > 0 &&
+            ['A', 'B'].includes(letraSeccion(section.nombre) ?? '')
+          );
+
+          if (seccionIdASeleccionar) {
+            const encontrada = opciones.find(
+              section => Number(section.id) === seccionIdASeleccionar
+            );
+
+            if (encontrada) {
+              this.form.patchValue(
+                { seccionId: Number(encontrada.id) },
+                { emitEvent: false }
+              );
+            }
+          }
+
+          console.log(
+            `[Matrículas] Secciones reales del grado ${gradoId}:`,
+            opciones
+          );
+        },
+        error: error => {
+          console.error('[Matrículas] Error actualizando secciones:', error);
+          this.secciones.set([]);
+          this.notif.error('No se pudieron consultar las secciones del grado seleccionado.');
+        }
+      });
   }
 
   onAnioChange(): void {
     const anio = Number(this.form.get('anioAcademico')?.value);
 
-    // El periodo válido disponible en la base de datos es el ID 1 (2026).
-    if (anio !== 2026) {
+    // Primer periodo 2026: ID 2 en dbo.academic_period.
+    if (anio !== this.ANIO_ACADEMICO) {
       this.form.patchValue({
         anioAcademico: null,
         periodoId: null
@@ -1076,8 +1004,8 @@ export class MatriculasComponent implements OnInit {
     }
 
     this.form.patchValue({
-      anioAcademico: 2026,
-      periodoId: 1
+      anioAcademico: this.ANIO_ACADEMICO,
+      periodoId: this.PERIODO_ACADEMICO_2026_ID
     }, { emitEvent: false });
   }
 
@@ -1131,8 +1059,8 @@ export class MatriculasComponent implements OnInit {
       nivelEducativo: 'INICIAL',
       gradoId: null,
       seccionId: null,
-      periodoId: 1,
-      anioAcademico: 2026,
+      periodoId: this.PERIODO_ACADEMICO_2026_ID,
+      anioAcademico: this.ANIO_ACADEMICO,
       fechaMatricula: todayLocalDate(),
       estado: ESTADO_MATRICULA.MATRICULADO,
       dniApoderado: '',
@@ -1207,14 +1135,17 @@ export class MatriculasComponent implements OnInit {
 
     const anio = Number(this.form.get('anioAcademico')?.value);
 
-    if (anio !== 2026) {
+    if (anio !== this.ANIO_ACADEMICO) {
       this.notif.error('Seleccione el Primer periodo — 2026.');
       this.tab.set('matricula');
       return;
     }
 
     // Enviar el ID real del periodo académico seleccionado.
-    this.form.patchValue({ periodoId: 1 }, { emitEvent: false });
+    this.form.patchValue(
+      { periodoId: this.PERIODO_ACADEMICO_2026_ID },
+      { emitEvent: false }
+    );
 
     const gradoId = Number(this.form.get('gradoId')?.value);
     const seccionId = Number(this.form.get('seccionId')?.value);
@@ -1225,9 +1156,13 @@ export class MatriculasComponent implements OnInit {
     const seccionSeleccionada = this.seccionesDisponibles()
       .find(s => Number(s.id) === seccionId);
 
-    const seccionValida = !!seccionSeleccionada?.persistida;
+    const seccionValida =
+      !!seccionSeleccionada?.persistida &&
+      ['A', 'B'].includes(seccionSeleccionada.nombre) &&
+      Number.isInteger(seccionId) &&
+      seccionId > 0;
 
-    if (!gradoValido || !seccionValida || !Number.isInteger(seccionId) || seccionId <= 0) {
+    if (!gradoValido || !seccionValida) {
       this.notif.error(
         'Seleccione A o B. Las secciones deben estar registradas en la base de datos para guardar la matrícula.'
       );
